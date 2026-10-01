@@ -1,0 +1,16 @@
+# Firebase App Hosting Configuration
+# Native support for Next.js 14 App Router, Server Actions, & Route Handlers
+
+runConfig:
+  minInstances: 0
+  maxInstances: 5
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 512
+
+env:
+  - variable: NEXT_PUBLIC_APP_URL
+    value: https://placementpilot.web.app
+    availability:
+      - BUILD
+      - RUNTIME

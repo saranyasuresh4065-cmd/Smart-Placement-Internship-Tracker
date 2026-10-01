@@ -1,0 +1,54 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isCoordinator() {
+      return isSignedIn() && (request.auth.token.role == 'coordinator' || request.auth.token.role == 'admin');
+    }
+
+    // ─── Resume PDFs: private, user-scoped ──────────────────────────────────
+    // Path: resumes/{userId}/{resumeId}/{filename}
+    // Owner has full read/write/delete.
+    // Placement coordinators and admins can read resumes for campus drive screening.
+
+    match /resumes/{userId}/{resumeId}/{filename} {
+      allow read: if isOwner(userId) || isCoordinator();
+
+      allow write: if isOwner(userId)
+        && request.resource.contentType == 'application/pdf'
+        && request.resource.size <= 5 * 1024 * 1024;
+
+      allow delete: if isOwner(userId);
+    }
+
+    // ─── Profile Avatars ─────────────────────────────────────────────────────
+    // Path: avatars/{userId}/{filename}
+    // Avatars are publicly viewable for platform profile displays.
+    // Only the owning user can upload or remove their avatar.
+
+    match /avatars/{userId}/{filename} {
+      allow read: if true;
+
+      allow write: if isOwner(userId)
+        && request.resource.contentType.matches('image/(jpeg|png|webp)')
+        && request.resource.size <= 2 * 1024 * 1024;
+
+      allow delete: if isOwner(userId);
+    }
+
+    // ─── Default Deny ─────────────────────────────────────────────────────────
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

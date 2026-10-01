@@ -1,0 +1,269 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─── Security Helpers ─────────────────────────────────────────────────────
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.role == 'admin';
+    }
+
+    function isCoordinator() {
+      return isSignedIn() && (request.auth.token.role == 'coordinator' || isAdmin());
+    }
+
+    function incomingData() {
+      return request.resource.data;
+    }
+
+    function existingData() {
+      return resource.data;
+    }
+
+    // ─── Users Collection ─────────────────────────────────────────────────────
+    // - Students read/update only their own record.
+    // - Coordinators can view student profiles to verify academic eligibility.
+    // - Role, plan, and uid cannot be modified by the student (prevents privilege escalation).
+    // - Admins have full access.
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && (isOwner(userId) || isCoordinator());
+
+      allow create: if isSignedIn()
+        && isOwner(userId)
+        && incomingData().role == 'student'
+        && incomingData().plan == 'free';
+
+      allow update: if isSignedIn()
+        && isOwner(userId)
+        && incomingData().role == existingData().role
+        && incomingData().plan == existingData().plan
+        && incomingData().id == existingData().id;
+
+      allow update, delete: if isAdmin();
+    }
+
+    // ─── Applications Collection ──────────────────────────────────────────────
+    // - Students manage their own job applications.
+    // - Coordinators can inspect student applications for placement tracking.
+    // - Strict ownership binding prevents cross-user modification.
+
+    match /applications/{appId} {
+      allow read: if isSignedIn()
+        && (isOwner(existingData().user_id) || isCoordinator());
+
+      allow create: if isSignedIn()
+        && incomingData().user_id == request.auth.uid;
+
+      allow update: if isSignedIn()
+        && isOwner(existingData().user_id)
+        && incomingData().user_id == existingData().user_id;
+
+      allow delete: if isSignedIn()
+        && isOwner(existingData().user_id);
+    }
+
+    // ─── Resumes Collection ───────────────────────────────────────────────────
+    // - Strictly private to the student owner.
+
+    match /resumes/{resumeId} {
+      allow read: if isSignedIn()
+        && isOwner(existingData().user_id);
+
+      allow create: if isSignedIn()
+        && incomingData().user_id == request.auth.uid;
+
+      allow update: if isSignedIn()
+        && isOwner(existingData().user_id)
+        && incomingData().user_id == existingData().user_id;
+
+      allow delete: if isSignedIn()
+        && isOwner(existingData().user_id);
+    }
+
+    // ─── Interviews Collection ────────────────────────────────────────────────
+    // - User-scoped interview schedule, feedback, and notes.
+
+    match /interviews/{interviewId} {
+      allow read: if isSignedIn()
+        && isOwner(existingData().user_id);
+
+      allow create: if isSignedIn()
+        && incomingData().user_id == request.auth.uid;
+
+      allow update: if isSignedIn()
+        && isOwner(existingData().user_id)
+        && incomingData().user_id == existingData().user_id;
+
+      allow delete: if isSignedIn()
+        && isOwner(existingData().user_id);
+    }
+
+    // ─── Quiz Attempts Collection ─────────────────────────────────────────────
+    // - Immutable records of aptitude/technical quiz assessments.
+
+    match /quiz_attempts/{attemptId} {
+      allow read: if isSignedIn()
+        && isOwner(existingData().user_id);
+
+      allow create: if isSignedIn()
+        && incomingData().user_id == request.auth.uid;
+
+      allow update, delete: if false;
+    }
+
+    // ─── Study Tasks Collection ───────────────────────────────────────────────
+
+    match /study_tasks/{taskId} {
+      allow read: if isSignedIn()
+        && isOwner(existingData().user_id);
+
+      allow create: if isSignedIn()
+        && incomingData().user_id == request.auth.uid;
+
+      allow update: if isSignedIn()
+        && isOwner(existingData().user_id)
+        && incomingData().user_id == existingData().user_id;
+
+      allow delete: if isSignedIn()
+        && isOwner(existingData().user_id);
+    }
+
+    // ─── Notifications Collection ─────────────────────────────────────────────
+
+    match /notifications/{notifId} {
+      allow read: if isSignedIn()
+        && isOwner(existingData().user_id);
+
+      allow create: if isAdmin();
+
+      allow update: if isSignedIn()
+        && isOwner(existingData().user_id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['is_read']);
+
+      allow delete: if isAdmin();
+    }
+
+    // ─── Company Notes Collection ─────────────────────────────────────────────
+
+    match /company_notes/{noteId} {
+      allow read: if isSignedIn()
+        && isOwner(existingData().user_id);
+
+      allow create: if isSignedIn()
+        && incomingData().user_id == request.auth.uid;
+
+      allow update: if isSignedIn()
+        && isOwner(existingData().user_id)
+        && incomingData().user_id == existingData().user_id;
+
+      allow delete: if isSignedIn()
+        && isOwner(existingData().user_id);
+    }
+
+    // ─── User Question Practice ───────────────────────────────────────────────
+
+    match /question_practice/{practiceId} {
+      allow read: if isSignedIn()
+        && isOwner(existingData().user_id);
+
+      allow create: if isSignedIn()
+        && incomingData().user_id == request.auth.uid;
+
+      allow update: if isSignedIn()
+        && isOwner(existingData().user_id)
+        && incomingData().user_id == existingData().user_id;
+
+      allow delete: if isSignedIn()
+        && isOwner(existingData().user_id);
+    }
+
+    // ─── Campus Drives Collection ─────────────────────────────────────────────
+    // - Authenticated students can read drives and increment registration count upon registering.
+    // - Coordinators create and manage campus drives.
+    // - Admins can delete drives.
+
+    match /campus_drives/{driveId} {
+      allow read: if isSignedIn();
+
+      allow create: if isCoordinator();
+
+      allow update: if isCoordinator()
+        || (isSignedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['registration_count']));
+
+      allow delete: if isAdmin();
+    }
+
+    // ─── Campus Registrations Collection ──────────────────────────────────────
+    // - Students register themselves for drives and read their registrations.
+    // - Coordinators inspect all registrations and update applicant status.
+
+    match /campus_registrations/{regId} {
+      allow read: if isSignedIn()
+        && (isOwner(existingData().student_id) || isCoordinator());
+
+      allow create: if isSignedIn()
+        && incomingData().student_id == request.auth.uid;
+
+      allow update: if isCoordinator()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+
+      allow delete: if isAdmin();
+    }
+
+    // ─── Audit Logs Collection ────────────────────────────────────────────────
+    // - Server-only writes via Firebase Admin SDK.
+    // - Readable by system administrators only.
+
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // ─── Public Content (read by authenticated users, written by admin) ───────
+
+    match /companies/{companyId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /job_listings/{listingId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /practice_questions/{questionId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /interview_questions/{questionId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /career_roadmaps/{roadmapId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /subscription_plans/{planId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ─── Default Deny ─────────────────────────────────────────────────────────
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
