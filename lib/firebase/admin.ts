@@ -9,7 +9,7 @@ import { getFirestore as getAdminFirestore } from 'firebase-admin/firestore';
 function getAdminApp(): App | null {
   const projectId = process.env.FIREBASE_PROJECT_ID;
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
-  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n');
+  let privateKey = process.env.FIREBASE_PRIVATE_KEY;
 
   if (!projectId || !clientEmail || !privateKey) {
     console.warn(
@@ -19,14 +19,27 @@ function getAdminApp(): App | null {
     return null;
   }
 
+  // Handle keys wrapped in quotes
+  if ((privateKey.startsWith('"') && privateKey.endsWith('"')) || (privateKey.startsWith("'") && privateKey.endsWith("'"))) {
+    privateKey = privateKey.slice(1, -1);
+  }
+  // Convert escaped literal '\n' characters to real newlines
+  privateKey = privateKey.replace(/\\n/g, '\n');
+
   if (getApps().length > 0) {
     return getApps()[0];
   }
 
-  return initializeApp({
-    credential: cert({ projectId, clientEmail, privateKey }),
-    projectId,
-  });
+  try {
+    return initializeApp({
+      credential: cert({ projectId, clientEmail, privateKey }),
+      projectId,
+    });
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : 'Unknown initialization error';
+    console.error('[PlacementPilot Admin] Initialization error:', errorMsg);
+    return null;
+  }
 }
 
 const adminApp = getAdminApp();
@@ -34,3 +47,4 @@ const adminApp = getAdminApp();
 export const adminAuth = adminApp ? getAdminAuth(adminApp) : null;
 export const adminDb = adminApp ? getAdminFirestore(adminApp) : null;
 export { adminApp };
+
