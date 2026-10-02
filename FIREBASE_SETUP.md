@@ -104,7 +104,7 @@ firebase deploy --only firestore,storage
 ```bash
 FIREBASE_PROJECT_ID=your-project-id
 FIREBASE_CLIENT_EMAIL=firebase-adminsdk-xxxxx@your-project-id.iam.gserviceaccount.com
-FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMIIEvQ...\n-----END PRIVATE KEY-----\n"
+FIREBASE_PRIVATE_KEY="<paste-private_key-from-service-account-json>"
 ```
 
 > **⚠️ Important**: The `FIREBASE_PRIVATE_KEY` must preserve literal `\n` characters. Wrap the value in double quotes in `.env.local`.

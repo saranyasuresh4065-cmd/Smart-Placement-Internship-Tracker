@@ -32,7 +32,7 @@
 *.p12
 *serviceAccountKey*.json
 *adminsdk*.json
-service-account*.json
+*service-account*.json
 credentials.json
 firebase-adminsdk*.json
 

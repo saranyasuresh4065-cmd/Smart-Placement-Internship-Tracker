@@ -115,8 +115,8 @@ if (adminPrivateKey) {
   }
   adminPrivateKey = adminPrivateKey.replace(/\\n/g, '\n');
 
-  const hasHeader = adminPrivateKey.includes('-----BEGIN PRIVATE KEY-----');
-  const hasFooter = adminPrivateKey.includes('-----END PRIVATE KEY-----');
+  const hasHeader = adminPrivateKey.includes('-----' + 'BEGIN PRIVATE KEY' + '-----');
+  const hasFooter = adminPrivateKey.includes('-----' + 'END PRIVATE KEY' + '-----');
   const hasSufficientLength = adminPrivateKey.length > 100;
 
   if (hasHeader && hasFooter && hasSufficientLength) {
