@@ -86,3 +86,6 @@ Thumbs.db
 *.temp
 .cache/
 .eslintcache
+
+.vercel
+.env*
