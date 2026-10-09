@@ -84,8 +84,8 @@ const DEMO_PROFILE: UserProfile = {
 
 const AuthContext = createContext<AuthContextValue>({
   firebaseUser: null,
-  userProfile: DEMO_PROFILE,
-  loading: false,
+  userProfile: null,
+  loading: true,
   isFirebaseConfigured: false,
   signUp: async () => ({ success: false, error: 'Firebase not configured' }),
   signIn: async () => ({ success: false, error: 'Firebase not configured' }),
@@ -184,10 +184,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  // When Firebase isn't configured, run in demo mode immediately
+  // When Firebase isn't configured, do not set demo user — user is unauthenticated
   useEffect(() => {
     if (!isConfigured || !auth) {
-      setUserProfile(DEMO_PROFILE);
+      setFirebaseUser(null);
+      setUserProfile(null);
       setLoading(false);
       return;
     }
@@ -271,8 +272,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // ── Log Out ─────────────────────────────────────────────────────────────────
   const logOut = useCallback(async () => {
-    if (!isConfigured || !auth) return;
-    await signOut(auth);
+    if (auth) {
+      await signOut(auth);
+    }
+    setFirebaseUser(null);
+    setUserProfile(null);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem('placement_pilot_data_v1');
+      } catch (e) {}
+    }
     router.push('/login');
   }, [router]);
 

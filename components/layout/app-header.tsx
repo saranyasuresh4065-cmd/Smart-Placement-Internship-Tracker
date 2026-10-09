@@ -36,15 +36,16 @@ export function AppHeader() {
 
   const { firebaseUser, userProfile, logOut, isFirebaseConfigured } = useAuth();
 
-  // When Firebase is active, prefer its profile name/email over the demo store
-  const displayName = isFirebaseConfigured && userProfile
-    ? userProfile.full_name
+  // When Firebase user is active, prefer its profile name/email over the fallback store
+  const displayName = firebaseUser
+    ? (userProfile?.full_name || firebaseUser.displayName || firebaseUser.email?.split('@')[0] || user.full_name)
     : user.full_name;
-  const displayInitials = displayName
+  const displayInitials = (displayName || 'U')
     .split(' ')
+    .filter(Boolean)
     .map((n: string) => n[0])
     .join('')
-    .toUpperCase();
+    .toUpperCase() || 'U';
 
   const [notifOpen, setNotifOpen] = useState(false);
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
@@ -225,8 +226,8 @@ export function AppHeader() {
           </span>
         </Link>
 
-        {/* Logout button — only shown when Firebase is active */}
-        {isFirebaseConfigured && firebaseUser && (
+        {/* Logout button */}
+        {firebaseUser && (
           <Button
             variant="outline"
             size="icon"

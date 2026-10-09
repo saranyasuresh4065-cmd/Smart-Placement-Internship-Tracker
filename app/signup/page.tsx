@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -24,7 +24,13 @@ import { useToast } from '@/components/ui/toast';
 export default function SignupPage() {
   const router = useRouter();
   const { updateUserProfile } = usePlacementStore();
-  const { signUp, signInWithGoogle, isFirebaseConfigured } = useAuth();
+  const {
+    signUp,
+    signInWithGoogle,
+    isFirebaseConfigured,
+    firebaseUser,
+    loading: authLoading,
+  } = useAuth();
   const { toast } = useToast();
 
   const [name, setName] = useState('');
@@ -35,6 +41,13 @@ export default function SignupPage() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [verificationSent, setVerificationSent] = useState(false);
+
+  // Redirect if user is already authenticated
+  useEffect(() => {
+    if (!authLoading && firebaseUser) {
+      router.replace('/dashboard');
+    }
+  }, [firebaseUser, authLoading, router]);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,21 +65,8 @@ export default function SignupPage() {
     setLoading(true);
 
     if (!isFirebaseConfigured) {
-      // Demo mode fallback
-      setTimeout(() => {
-        updateUserProfile({
-          full_name: name || 'New Student',
-          email: email || 'student@campus.edu.in',
-          onboarding_completed: false,
-        });
-        setLoading(false);
-        toast({
-          title: 'Account created! (Demo Mode)',
-          description: 'Welcome to PlacementPilot. Firebase not configured — running with demo data.',
-          type: 'success',
-        });
-        router.push('/onboarding');
-      }, 600);
+      setLoading(false);
+      setError('Firebase authentication is not configured in environment variables.');
       return;
     }
 
@@ -87,22 +87,8 @@ export default function SignupPage() {
     setGoogleLoading(true);
 
     if (!isFirebaseConfigured) {
-      setTimeout(() => {
-        updateUserProfile({
-          full_name: 'Rahul Sharma',
-          email: 'rahul.google@campus.edu.in',
-          avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-          role: 'student',
-          onboarding_completed: false,
-        });
-        setGoogleLoading(false);
-        toast({
-          title: 'Account created with Google! (Demo Mode)',
-          description: 'Firebase not configured — running with demo Google student profile.',
-          type: 'success',
-        });
-        router.push('/onboarding');
-      }, 600);
+      setGoogleLoading(false);
+      setError('Firebase authentication is not configured in environment variables.');
       return;
     }
 
@@ -115,7 +101,7 @@ export default function SignupPage() {
     }
 
     toast({ title: 'Signed in with Google!', type: 'success' });
-    router.push('/onboarding');
+    router.push('/dashboard');
   };
 
   // ── Email Verification Sent State ─────────────────────────────────────────

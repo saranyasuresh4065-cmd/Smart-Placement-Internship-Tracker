@@ -21,11 +21,15 @@ import {
 } from 'lucide-react';
 import { PublicNavbar } from '@/components/layout/public-navbar';
 import { PublicFooter } from '@/components/layout/public-footer';
+import { useAuth } from '@/lib/firebase/auth-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
 export default function LandingPage() {
+  const { firebaseUser, loading } = useAuth();
+  const appHref = !loading && firebaseUser ? '/dashboard' : '/login';
+
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950">
       <PublicNavbar />
@@ -53,13 +57,13 @@ export default function LandingPage() {
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-              <Link href="/dashboard" className="w-full sm:w-auto">
+              <Link href={appHref} className="w-full sm:w-auto">
                 <Button size="lg" className="w-full sm:w-auto font-semibold gap-2 shadow-lg shadow-indigo-500/25">
                   <span>Start Tracking Free</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
-              <Link href="/onboarding" className="w-full sm:w-auto">
+              <Link href={!loading && firebaseUser ? '/onboarding' : '/login'} className="w-full sm:w-auto">
                 <Button variant="outline" size="lg" className="w-full sm:w-auto font-medium">
                   Student Onboarding Wizard
                 </Button>
@@ -327,7 +331,7 @@ export default function LandingPage() {
                   <span>5 daily aptitude practice quizzes</span>
                 </li>
               </ul>
-              <Link href="/dashboard" className="block">
+              <Link href={appHref} className="block">
                 <Button variant="outline" className="w-full text-xs">Start Free</Button>
               </Link>
             </Card>
@@ -458,7 +462,7 @@ export default function LandingPage() {
             Join thousands of engineering and degree students streamlining their campus and off-campus placements today.
           </p>
           <div className="pt-2">
-            <Link href="/dashboard">
+            <Link href={appHref}>
               <Button size="lg" className="bg-white text-indigo-900 hover:bg-slate-100 font-bold gap-2">
                 <span>Open PlacementPilot Dashboard</span>
                 <ArrowRight className="h-4 w-4" />

@@ -208,17 +208,22 @@ export function PlacementStoreProvider({ children }: { children: React.ReactNode
     setIsLoaded(true);
   }, []);
 
-  // Save to localStorage when in demo mode
+  // Save to localStorage only when user is authenticated
   useEffect(() => {
     if (!isLoaded || typeof window === 'undefined') return;
-    if (!isFirebaseConfigured || !firebaseUser) {
+    if (firebaseUser) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       } catch (e) {
         console.error('Failed to persist store to localStorage', e);
       }
+    } else {
+      // Clear storage so unauthenticated visits never retain fake login state
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
     }
-  }, [data, isLoaded, isFirebaseConfigured, firebaseUser]);
+  }, [data, isLoaded, firebaseUser]);
 
   // Synchronize state with real Firestore when signed in
   useEffect(() => {

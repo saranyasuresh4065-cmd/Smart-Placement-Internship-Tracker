@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -26,7 +26,14 @@ import { UserRole } from '@/lib/types';
 export default function LoginPage() {
   const router = useRouter();
   const { updateUserProfile, switchRole } = usePlacementStore();
-  const { signIn, signInWithGoogle, resetPassword, isFirebaseConfigured } = useAuth();
+  const {
+    signIn,
+    signInWithGoogle,
+    resetPassword,
+    isFirebaseConfigured,
+    firebaseUser,
+    loading: authLoading,
+  } = useAuth();
   const { toast } = useToast();
 
   const [email, setEmail] = useState('');
@@ -34,6 +41,13 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Redirect if user is already authenticated
+  useEffect(() => {
+    if (!authLoading && firebaseUser) {
+      router.replace('/dashboard');
+    }
+  }, [firebaseUser, authLoading, router]);
 
   // ── Reset Password Modal State ────────────────────────────────────────────
   const [showReset, setShowReset] = useState(false);
@@ -47,12 +61,8 @@ export default function LoginPage() {
     setLoading(true);
 
     if (!isFirebaseConfigured) {
-      // Demo mode fallback — same behaviour as before
-      setTimeout(() => {
-        setLoading(false);
-        toast({ title: 'Welcome back! (Demo Mode)', description: 'Firebase not configured. Running with demo data.', type: 'info' });
-        router.push('/dashboard');
-      }, 600);
+      setLoading(false);
+      setError('Firebase authentication is not configured in environment variables.');
       return;
     }
 
@@ -74,22 +84,8 @@ export default function LoginPage() {
     setGoogleLoading(true);
 
     if (!isFirebaseConfigured) {
-      setTimeout(() => {
-        updateUserProfile({
-          full_name: 'Rahul Sharma',
-          email: 'rahul.google@campus.edu.in',
-          avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-          role: 'student',
-          onboarding_completed: true,
-        });
-        setGoogleLoading(false);
-        toast({
-          title: 'Signed in with Google! (Demo Mode)',
-          description: 'Firebase not configured — logged in with demo Google student profile.',
-          type: 'success',
-        });
-        router.push('/dashboard');
-      }, 600);
+      setGoogleLoading(false);
+      setError('Firebase authentication is not configured in environment variables.');
       return;
     }
 
@@ -119,31 +115,13 @@ export default function LoginPage() {
     }
   };
 
-  // ── Demo Quick-Login (preserved for demo mode) ─────────────────────────────
+  // ── Demo Quick-Login ──────────────────────────────────────────────────────
   const handleQuickDemoLogin = (role: UserRole) => {
-    if (isFirebaseConfigured) {
-      toast({
-        title: 'Firebase is active',
-        description: 'Use real credentials. Demo personas only work without Firebase configured.',
-        type: 'info',
-      });
-      return;
-    }
-
-    switchRole(role);
-    if (role === 'coordinator') {
-      updateUserProfile({ full_name: 'Prof. Rajesh Verma', email: 'tpo@vit.ac.in', role: 'coordinator', college: 'Vellore Institute of Technology' });
-      toast({ title: 'Logged in as Campus Placement Coordinator', type: 'info' });
-      router.push('/coordinator');
-    } else if (role === 'admin') {
-      updateUserProfile({ full_name: 'Super Administrator', email: 'admin@placementpilot.in', role: 'admin' });
-      toast({ title: 'Logged in as Platform Administrator', type: 'info' });
-      router.push('/admin');
-    } else {
-      updateUserProfile({ full_name: 'Rahul Sharma', email: 'rahul.sharma@campus.edu.in', role: 'student' });
-      toast({ title: 'Logged in as Student (Rahul Sharma)', type: 'success' });
-      router.push('/dashboard');
-    }
+    toast({
+      title: 'Firebase Authentication Required',
+      description: 'Demo bypass is disabled. Please sign in with Email/Password or Google to access protected dashboard.',
+      type: 'info',
+    });
   };
 
   return (

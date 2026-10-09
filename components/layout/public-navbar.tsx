@@ -4,10 +4,13 @@ import React from 'react';
 import Link from 'next/link';
 import { Compass, Sun, Moon, ArrowRight } from 'lucide-react';
 import { usePlacementStore } from '@/lib/store';
+import { useAuth } from '@/lib/firebase/auth-context';
 import { Button } from '@/components/ui/button';
 
 export function PublicNavbar() {
   const { theme, toggleTheme } = usePlacementStore();
+  const { firebaseUser, loading } = useAuth();
+  const isAuthenticated = !loading && Boolean(firebaseUser);
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-200/80 bg-white/80 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/80">
@@ -56,13 +59,15 @@ export function PublicNavbar() {
             )}
           </Button>
 
-          <Link href="/login">
-            <Button variant="ghost" size="sm" className="hidden sm:inline-flex text-xs">
-              Sign In
-            </Button>
-          </Link>
+          {!isAuthenticated && (
+            <Link href="/login">
+              <Button variant="ghost" size="sm" className="hidden sm:inline-flex text-xs">
+                Sign In
+              </Button>
+            </Link>
+          )}
 
-          <Link href="/dashboard">
+          <Link href={isAuthenticated ? '/dashboard' : '/login'}>
             <Button size="sm" className="text-xs font-semibold gap-1.5 shadow-md shadow-indigo-500/20">
               <span>Go to App</span>
               <ArrowRight className="h-3.5 w-3.5" />
