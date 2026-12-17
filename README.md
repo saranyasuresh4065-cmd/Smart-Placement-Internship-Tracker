@@ -1,4 +1,6 @@
+## Live Demo
 
+[Click Here to View My Project](https://smart-placement-internship-tracker-nu.vercel.app/)
 # Smart Placement & Internship Tracker
 
 ## About the Project
